@@ -18,7 +18,7 @@ Both measure identical closures (`bench/Workload.hs`) over identical inputs
 (`bench/Corpus.hs` calibrated shapes + real chart-svg SVG in `corpus/`):
 
 - `markup-criterion` — criterion.
-- `markup-meter` — circuits-meter's `ticksN`.
+- `markup-meter` — repeated timing with `Circuit.Meter`.
 
 ## Latest run (GHC 9.14.1, -O1, aarch64)
 

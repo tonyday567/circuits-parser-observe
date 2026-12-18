@@ -1,4 +1,5 @@
 dist-newstyle/
+bench/logos-probe/target/
 *.hi
 *.o
 .ghc.environment.*

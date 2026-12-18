@@ -1,12 +1,11 @@
 -- | circuits-meter harness: the same Workload closures over the same Corpus
--- inputs as the criterion harness ('Main.hs'), measured with
--- 'Circuit.Meter.Time.ticksN' instead of criterion.
+-- inputs as the criterion harness ('Main.hs'), measured with 'Circuit.Meter'.
 module Main (main) where
 
-import Circuit.Meter.Time (ticksN)
+import Circuit.Meter (Bracket (..), clock, nShot, time)
 import Control.DeepSeq (force)
 import Control.Exception (evaluate)
-import Control.Monad (forM_)
+import Control.Monad (forM_, replicateM_)
 import Corpus (ladder)
 import Data.ByteString qualified as B
 import MarkupParse qualified as MP
@@ -23,10 +22,16 @@ loadInputs = do
   mapM (\(nm, bs) -> do b <- evaluate (force bs); pure (nm, b)) (ladder <> [("chart-wheel-svg-141KB", svg)])
 
 -- | Time one pure function over one input, n iterations, report mean µs.
+-- Continuous samples retain the legacy clock-only warmup.
 timeUs :: Int -> (a -> Int) -> a -> IO Double
-timeUs n f a = do
-  (meanNanos, _) <- ticksN n f a
-  pure (fromIntegral meanNanos / 1000)
+timeUs n f a
+  | n <= 0 = error "timeUs: iteration count must be positive"
+  | otherwise = do
+      replicateM_ 100 (before clock)
+      result <- nShot n (time f) a
+      case result of
+        Nothing -> error "timeUs: empty measurement"
+        Just (samples, _) -> pure (fromIntegral (sum samples `div` fromIntegral n) / 1000)
 
 main :: IO ()
 main = do

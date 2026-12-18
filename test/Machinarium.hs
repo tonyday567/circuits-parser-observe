@@ -8,9 +8,10 @@
 -- and how it is verified.
 module Main (main) where
 
-import Circuit.Meter.Time (ticksN)
+import Circuit.Meter (Bracket (..), clock, nShot, time)
 import Control.DeepSeq (force)
 import Control.Exception (evaluate)
+import Control.Monad (replicateM_)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.These (These (..))
@@ -68,9 +69,14 @@ mplMarkupNodes std bs = case MPL.markup std bs of
 -- ---------------------------------------------------------------------------
 
 timeUs :: Int -> (a -> Int) -> a -> IO Double
-timeUs n f a = do
-  (meanNanos, _) <- ticksN n f a
-  pure (fromIntegral meanNanos / 1000)
+timeUs n f a
+  | n <= 0 = error "timeUs: iteration count must be positive"
+  | otherwise = do
+      replicateM_ 100 (before clock)
+      result <- nShot n (time f) a
+      case result of
+        Nothing -> error "timeUs: empty measurement"
+        Just (samples, _) -> pure (fromIntegral (sum samples `div` fromIntegral n) / 1000)
 
 -- ---------------------------------------------------------------------------
 -- Phase 1: floor

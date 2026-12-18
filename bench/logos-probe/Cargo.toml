@@ -1,0 +1,18 @@
+[package]
+name = "jsonl-logos"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "jsonl_logos"
+crate-type = ["staticlib"]
+
+[dependencies]
+logos = { version = "=0.16.1", default-features = false, features = ["export_derive", "std"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

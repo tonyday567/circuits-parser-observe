@@ -19,7 +19,7 @@
 -- decode must succeed on every line (wave 0: parse fails 0 store-wide).
 module Main (main) where
 
-import Circuit.Meter.Time (Nanos, nanos)
+import Circuit.Meter (Bracket (..), Nanos, clock)
 import Circuit.Parser.Json (Json (..), decodeJson, runJsonLexerBS)
 import Control.Exception (evaluate)
 import Data.ByteString (ByteString)
@@ -83,14 +83,16 @@ runLines f ls = evaluate (foldl' (\a l -> a + f l) 0 ls)
 -- * harness: min + mean of n reps, no built-in warmup
 
 statsOf :: Int -> IO a -> IO (Nanos, Nanos)
-statsOf n act = go n []
+statsOf n act
+  | n <= 0 = error "statsOf: iteration count must be positive"
+  | otherwise = go n []
   where
     go 0 ts = pure (minimum ts, sum ts `div` fromIntegral n)
     go i ts = do
-      t0 <- nanos
+      t0 <- before clock
       !_ <- act
-      t1 <- nanos
-      go (i - 1) ((t1 - t0) : ts)
+      elapsed <- after clock t0
+      go (i - 1) (elapsed : ts)
 
 ms :: Nanos -> String
 ms n = take 8 (show (fromIntegral n / 1e6 :: Double))
@@ -104,17 +106,17 @@ perb ns b = fromIntegral ns / fromIntegral b :: Double
 -- first 25, since a store-wide decode rep is minutes).
 storeMain :: Bool -> [FilePath] -> IO ()
 storeMain decodeAll files = do
-  t0 <- nanos
+  t0 <- before clock
   contents <- mapM BS.readFile files
   bytes <- evaluate (sum (map BS.length contents))
-  t1 <- nanos
+  readElapsed <- after clock t0
   let fileLines = map C8.lines contents
       ls = concat fileLines
       slowLs = if decodeAll then ls else concat (take 25 fileLines)
       slowB = sum (map BS.length slowLs)
   _ <- evaluate (length ls)
   putStrLn ("files: " <> show (length files) <> ", bytes: " <> show bytes <> ", lines: " <> show (length ls))
-  putStrLn ("io floor (read): " <> ms (t1 - t0) <> " ms")
+  putStrLn ("io floor (read): " <> ms readElapsed <> " ms")
 
   toks <- conserve ls
   printf "tokens: %d (%.3f B/tok)\n" toks (fromIntegral bytes / fromIntegral toks :: Double)

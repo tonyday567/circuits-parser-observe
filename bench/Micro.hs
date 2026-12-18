@@ -29,13 +29,13 @@
 -- naive/factored prices grammar shape; factored/machine prices the
 -- combinator interpretation; machine/floor prices the stream abstraction.
 --
--- Usage: parser-micro            — conservation check, then ticksN table
+-- Usage: parser-micro            — conservation check, then repeated timing table
 --        parser-micro alloc SHAPE ENGINE  — single run (for +RTS -s)
 module Main (main) where
 
 import Circuit.Category (K (..))
 import Circuit.Machine (Cell (..), Step (..))
-import Circuit.Meter.Time (ticksN)
+import Circuit.Meter (Bracket (..), Nanos, clock, nShot, time)
 import Circuit.Parser
   ( Parser,
     asThese,
@@ -49,7 +49,7 @@ import Circuit.Parser
     string,
     (<|>),
   )
-import Control.Monad (forM_)
+import Control.Monad (forM_, replicateM_)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as C8
@@ -242,6 +242,17 @@ allocMode shape eng = case (lookup shape shapes, lookup eng engines) of
   (Just src, Just f) -> print (length (f src))
   _ -> error "usage: parser-micro alloc SHAPE ENGINE"
 
+-- | Mean of n continuous timing samples, with the legacy clock-only warmup.
+meanTime :: Int -> (a -> b) -> a -> IO (Nanos, b)
+meanTime n f a
+  | n <= 0 = error "meanTime: iteration count must be positive"
+  | otherwise = do
+      replicateM_ 100 (before clock)
+      result <- nShot n (time f) a
+      case result of
+        Nothing -> error "meanTime: empty measurement"
+        Just (samples, b) -> pure (sum samples `div` fromIntegral n, b)
+
 benchAll :: IO ()
 benchAll = do
   mapM_ conserve shapes
@@ -249,7 +260,7 @@ benchAll = do
   printf "%-14s %-9s %12s %10s\n" "shape" "engine" "us" "ns/B"
   forM_ shapes $ \(label, src) ->
     forM_ engines $ \(eng, f) -> do
-      (ns, _) <- ticksN reps (length . f) src
+      (ns, _) <- meanTime reps (length . f) src
       printf
         "%-14s %-9s %12.2f %10.2f\n"
         label

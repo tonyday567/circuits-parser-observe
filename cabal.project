@@ -9,7 +9,7 @@ packages:
     ../../haskell/circuits-meter
     ../../haskell/numhask
     ../../haskell/numhask-space
-    ../../haskell/harpie
+    ../../haskell/numhask-array
     ../../haskell/circuits-stats
     ../../haskell/circuits-prob
     ../../haskell/circuits-rel
