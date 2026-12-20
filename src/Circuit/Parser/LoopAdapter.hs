@@ -14,10 +14,11 @@ module Circuit.Parser.LoopAdapter
   )
 where
 
-import Circuit qualified as C
 import Circuit.Category (K (..), runK)
+import Circuit.Channel (Step (..))
 import Circuit.Parser (Parser (..), Uncons (..))
-import Circuit.Step (Step (..))
+import Circuit.Syntax (Layer (..))
+import Circuit.Trace (Knot (..))
 import Circuit.Traced (Trace)
 import Data.These (These (..))
 
@@ -31,8 +32,8 @@ leftoverOf (These _ f) = f
 loopToParser ::
   forall m f s a.
   (Monad m, Uncons f s, Trace Either (K m)) =>
-  C.Knot Either (K m) f (These a f) ->
+  Knot Either (K m) f (These a f) ->
   Parser m f s a
 loopToParser loop = Parser $ Step $ K $ \(f, ()) -> do
-  r <- runK (C.run loop) f
+  r <- runK (run loop) f
   pure (leftoverOf @f @s r, r)

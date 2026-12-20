@@ -37,7 +37,6 @@ module Circuit.Parser.BranchingTraceProbe
   )
 where
 
-import Circuit qualified as C
 import Circuit.Category (K (..), runK)
 import Circuit.Parser
   ( Parser,
@@ -46,6 +45,7 @@ import Circuit.Parser
     string,
   )
 import Circuit.Parser.LoopAdapter (loopToParser)
+import Circuit.Trace (Knot (..))
 import Circuit.Traced (Trace (..))
 import Control.Applicative (Alternative, empty)
 import Control.Monad (MonadPlus)
@@ -108,7 +108,7 @@ altB ::
   Parser (BranchingM m) f s a ->
   Parser (BranchingM m) f s a ->
   Parser (BranchingM m) f s a
-altB p1 p2 = loopToParser $ C.trace $ C.Arr $ K $ \case
+altB p1 p2 = loopToParser $ trace $ Arr $ K $ \case
   Right s -> leftSuccesses s `interleave` pure (Left s)
   Left s -> Right <$> runParser p2 s
   where
@@ -130,7 +130,7 @@ traceDemo = runIdentity $ observeAllT $ runBranchingM $ go ()
       Right () -> pure (Right 1) `interleave` pure (Left ())
       Left () -> pure (Right 2)
 
-    go = runK $ C.trace body
+    go = runK $ trace body
 
 -- | Interactive smoke test for 'altB'.
 --

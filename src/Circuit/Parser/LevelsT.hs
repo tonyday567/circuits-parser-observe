@@ -44,7 +44,6 @@ module Circuit.Parser.LevelsT
   )
 where
 
-import Circuit qualified as C
 import Circuit.Category (K (..))
 import Circuit.Parser
   ( Parser,
@@ -52,6 +51,7 @@ import Circuit.Parser
     runParser,
   )
 import Circuit.Parser.LoopAdapter (loopToParser)
+import Circuit.Trace (Knot (..))
 import Circuit.Traced (Trace (..))
 import Control.Applicative (Alternative (..))
 import Control.Category ((.))
@@ -205,7 +205,7 @@ altLevels ::
   Parser (LevelsT m) f s a ->
   Parser (LevelsT m) f s a ->
   Parser (LevelsT m) f s a
-altLevels p1 p2 = loopToParser $ C.trace $ C.Arr $ K $ \case
+altLevels p1 p2 = loopToParser $ trace $ Arr $ K $ \case
   Right s -> leftSuccesses s `altLevelsT` pure (Left s)
   Left s -> Right <$> runParser p2 s
   where
